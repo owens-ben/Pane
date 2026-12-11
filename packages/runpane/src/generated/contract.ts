@@ -4142,7 +4142,7 @@ const CONTRACT_SECTION_12 = {
     {
       "name": "--context",
       "value": "<text>",
-      "description": "notify: the card's subtitle: one or two sentences on why it matters (up to 240 characters). todos comment --escalate (and todos ask when it goes to the person) take the same, for the person's card."
+      "description": "notify: the card's subtitle: one or two sentences saying what this is about and why a decision is needed now (up to 240 characters). todos comment --escalate (and todos ask when it goes to the person) take the same, for the person's card."
     },
     {
       "name": "--headline",
@@ -6066,7 +6066,8 @@ const CONTRACT_SECTION_13 = {
       "  --state <state>                ready, blocked, failed, or done",
       "  --pr <number>                  Pull request number",
       "  --head <sha>                   Head commit, 7-40 hex characters",
-      "  --summary <text>               Summary text; up to 16,000 characters are kept",
+      "  --summary <text>               Summary text; up to 16,000 characters are kept. With --state blocked it is the",
+      "                                 card's subtitle: what this is about and why a decision is needed now",
       "  --summary-file <path|->        Read the summary from a file or stdin",
       "  --question <text>              What you need answered; required with --state blocked",
       "  --choices <json>               blocked: the question's buttons, as notify takes them: 1 to 9 of",
@@ -6084,7 +6085,7 @@ const CONTRACT_SECTION_13 = {
       "",
       "Examples:",
       "  runpane report --state ready --pr 747 --head fc5dce9 --summary-file /tmp/report.md",
-      "  runpane report --state blocked --question 'Q-3: Use the invoice id in the PDF filename?' --choices '[{\"label\":\"Invoice id\",\"recommended\":true},{\"label\":\"Invoice number\"}]'"
+      "  runpane report --state blocked --question 'Q-3: Use the invoice id in the PDF filename?' --summary 'Invoice PDFs are named by a counter that restarts each year, so two years can collide.' --choices '[{\"label\":\"Invoice id\",\"detail\":\"Stable across reissues; old links keep working.\",\"recommended\":true},{\"label\":\"Invoice number\",\"detail\":\"Matches the printed invoice; a reissue gets a new file.\"}]'"
     ],
     "notify": [
       "Usage:",
@@ -9056,7 +9057,8 @@ const CONTRACT_SECTION_13 = {
       "  --state <state>                ready, blocked, failed, or done",
       "  --pr <number>                  Pull request number",
       "  --head <sha>                   Head commit, 7-40 hex characters",
-      "  --summary <text>               Summary text; up to 16,000 characters are kept",
+      "  --summary <text>               Summary text; up to 16,000 characters are kept. With --state blocked it is the",
+      "                                 card's subtitle: what this is about and why a decision is needed now",
       "  --summary-file <path|->        Read the summary from a file or stdin",
       "  --question <text>              What you need answered; required with --state blocked",
       "  --choices <json>               blocked: the question's buttons, as notify takes them: 1 to 9 of",
@@ -9074,7 +9076,7 @@ const CONTRACT_SECTION_13 = {
       "",
       "Examples:",
       "  runpane report --state ready --pr 747 --head fc5dce9 --summary-file /tmp/report.md",
-      "  runpane report --state blocked --question 'Q-3: Use the invoice id in the PDF filename?' --choices '[{\"label\":\"Invoice id\",\"recommended\":true},{\"label\":\"Invoice number\"}]'"
+      "  runpane report --state blocked --question 'Q-3: Use the invoice id in the PDF filename?' --summary 'Invoice PDFs are named by a counter that restarts each year, so two years can collide.' --choices '[{\"label\":\"Invoice id\",\"detail\":\"Stable across reissues; old links keep working.\",\"recommended\":true},{\"label\":\"Invoice number\",\"detail\":\"Matches the printed invoice; a reissue gets a new file.\"}]'"
     ],
     "notify": [
       "Usage:",
@@ -29152,7 +29154,7 @@ const CONTRACT_SECTION_17 = {
           "name": "--summary",
           "value": "<text>",
           "required": false,
-          "description": "Summary text; up to 16,000 characters are kept."
+          "description": "Summary text; up to 16,000 characters are kept. With --state blocked it is the card's subtitle: say what this is about and why a decision is needed now."
         },
         {
           "name": "--summary-file",
@@ -29170,7 +29172,7 @@ const CONTRACT_SECTION_17 = {
           "name": "--choices",
           "value": "<json>",
           "required": false,
-          "description": "With --state blocked: the question's buttons, exactly as `runpane notify --choices` takes them (1 to 9 of {label, detail?, recommended?}) and checked the same way."
+          "description": "With --state blocked: the question's buttons, exactly as `runpane notify --choices` takes them (1 to 9 of {label, detail?, recommended?}) and checked the same way. Give each a detail: what happens next if it is picked."
         },
         {
           "name": "--questions",
@@ -30902,7 +30904,7 @@ const CONTRACT_SECTION_17 = {
           "name": "--context",
           "value": "<text>",
           "required": false,
-          "description": "The card's subtitle: one or two sentences on why it matters, up to 240 characters. Or a needs_you block as JSON, such as {\"needs_you\":{\"why\":\"...\",\"summary\":\"/abs/explainer.html\"}}: its why is the subtitle, its files the links, and its summary the card's Explainer page."
+          "description": "The card's subtitle: one or two sentences saying what this is about and why a decision is needed now, up to 240 characters. Or a needs_you block as JSON, such as {\"needs_you\":{\"why\":\"...\",\"summary\":\"/abs/explainer.html\"}}: its why is the subtitle, its files the links, and its summary the card's Explainer page."
         },
         {
           "name": "--headline",
@@ -31452,7 +31454,7 @@ const CONTRACT_SECTION_17 = {
           "name": "--context",
           "value": "<text>",
           "required": false,
-          "description": "The card's subtitle: one or two sentences on why it matters, up to 240 characters."
+          "description": "The card's subtitle: one or two sentences saying what this is about and why a decision is needed now, up to 240 characters."
         },
         {
           "name": "--choices",
@@ -33271,7 +33273,7 @@ const CONTRACT_SECTION_17 = {
           "name": "--context",
           "value": "<text>",
           "required": false,
-          "description": "The card's subtitle: one or two sentences on why it matters (up to 240 characters). Only when the question comes to the person; an agent requester gets plain text, and this is ignored with a warning."
+          "description": "The card's subtitle: one or two sentences saying what this is about and why a decision is needed now (up to 240 characters). Only when the question comes to the person; an agent requester gets plain text, and this is ignored with a warning."
         },
         {
           "name": "--choices",
@@ -33359,7 +33361,7 @@ const CONTRACT_SECTION_17 = {
           "name": "--context",
           "value": "<text>",
           "required": false,
-          "description": "The card's subtitle: one or two sentences on why it matters (up to 240 characters). Only with --escalate."
+          "description": "The card's subtitle: one or two sentences saying what this is about and why a decision is needed now (up to 240 characters). Only with --escalate."
         },
         {
           "name": "--choices",
