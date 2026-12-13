@@ -16,14 +16,14 @@ import { sessionKey } from '@/features/approvals/approvals';
 import { notArchivedLine } from '@/features/approvals/archiveHold';
 import { ArchiveUndoBar, useArchiveHold } from '@/features/approvals/ArchiveUndo';
 import { approvalRowSpoken, ApprovalRowLines } from '@/features/approvals/ApprovalRowLines';
-import { autopilotEntries, autopilotRowState, startBlocked } from '@/features/autopilot/autopilot';
+import { autopilotRowState, pinnedAutopilot, startBlocked } from '@/features/autopilot/autopilot';
 import type { StripMenuItem } from '@/features/layout/StripMenuLayer';
 import { AutopilotRow } from '@/features/autopilot/AutopilotRow';
 import { FocusListContext } from '@/features/controller/focusContext';
 import { Focusable } from '@/features/controller/Focusable';
 import { useControllerActions } from '@/features/controller/useControllerActions';
 import { useFocusList } from '@/features/controller/useFocusList';
-import { useAutopilot, useAutopilotControl, useAutopilotSentinel, useOtherAutopilots } from '@/features/autopilot/hooks';
+import { useAutopilot, useAutopilotControl, useAutopilotSentinel } from '@/features/autopilot/hooks';
 import { DemoBadge } from '@/features/demo/DemoBadge';
 import { ConnectionBar, Dimmed } from '@/features/hosts/ConnectionStatus';
 import { ReadOnlyChip } from '@/features/hosts/ReadOnlyChip';
@@ -81,8 +81,8 @@ const SECTION_ROWS: ReadonlyArray<{ section: Exclude<SidebarSection, 'pinned'>; 
 
 /**
  * Home, a status board: the Pane logo and a pill per machine, then four tiles counting what needs
- * you, what's working, what's ready and every Pane. Under the tiles sits Autopilot's bar for each
- * computer here that has it on, whichever tile is selected. The selected tile lists those below it: Needs you
+ * you, what's working, what's ready and every Pane. Above the tiles, pinned outside the list, sits
+ * Autopilot's bar while the connected computer has it on, whichever tile is selected. The selected tile lists those below it: Needs you
  * holds the approvals, with Stale and Done today in one line that opens History; All
  * panes holds Pinned and the rows that open Sessions, Repositories and Archived. Search and + sit in a
  * bottom bar. With All selected the tiles sum every saved machine and rows carry their machine's mark.
@@ -102,8 +102,6 @@ export function HomeScreen() {
   const { here, all, feeds, chipMachines, current, presence, live, notice, retry } = home;
   const profile = here.profile;
   const autopilot = useAutopilot();
-  // On All, Autopilot on the other saved computers too, read while Home is in view.
-  const otherAutopilots = useOtherAutopilots(all ? home.saved.flatMap(machine => (machine.profile && !machine.current ? [machine.profile] : [])) : [], all && focused);
   const actions = usePaneActions();
   const open = useOpenFromHome();
   // Docked beside an open screen: Sessions, Repositories and Archived open in place.
@@ -197,7 +195,7 @@ export function HomeScreen() {
 
   const refresh = async () => {
     setRefreshing(true);
-    await Promise.all([home.refetch(), autopilot.refetch(), ...otherAutopilots.map(other => other.refetch()), archived.isFetched ? archived.refetch() : undefined]);
+    await Promise.all([home.refetch(), autopilot.refetch(), archived.isFetched ? archived.refetch() : undefined]);
     setRefreshing(false);
   };
 
@@ -301,15 +299,18 @@ export function HomeScreen() {
   const nothingWaiting = board.waiting.length + board.offline.length + inTerminal.length === 0;
   // The approvals card's amber: both lists wait on you.
   const needsTint = theme.colors.waitingCard;
-  // Autopilot's bars sit under the tiles on every one of them: Home opens on All panes, so a bar
-  // kept to Needs you is one most people never see.
-  const autopilots = autopilotEntries([{ key: profile.id, snapshot: autopilot.data }, ...otherAutopilots], profile.id);
-  const autopilotBars = autopilots.map(entry => (
-    <View key={entry.machineKey} style={styles.autopilot}>
-      <AutopilotRow snapshot={entry.snapshot} walkThese={tile === 'needs'} machine={markOf(entry.machineKey)} otherMachineKey={entry.here ? undefined : entry.machineKey} />
-    </View>
-  ));
-  const firstAutopilot = autopilots[0];
+  // Autopilot's bar is pinned above the tiles, outside the list: no tile, search, scroll, first read
+  // or reconnect takes it away, only a read that says Autopilot is off. It is the connected
+  // computer's, from the connection Home already holds; no other saved computer is read for it.
+  const pinned = pinnedAutopilot(autopilot.data);
+  const autopilotBar = pinned ? (
+    // It dims with its Home while the connection is down.
+    <Dimmed dimmed={dimmed} style={styles.autopilot}>
+      <AutopilotRow snapshot={pinned} walkThese={tile === 'needs'} machine={markOf(profile.id)} />
+    </Dimmed>
+  ) : null;
+  // The Duo's Autopilot button reads the same pinned snapshot: the connected computer's only.
+  const firstAutopilot = pinned ? { machineKey: profile.id, snapshot: pinned, here: true } : undefined;
   const needsYou = (
     <>
       <BoardHeader
@@ -510,7 +511,6 @@ export function HomeScreen() {
     <View>
       <StatusTiles counts={counts} fresh={fresh.total} selected={tile} onSelect={selectTile} />
       <View style={styles.below}>
-        {duo ? null : autopilotBars}
         {tile === 'needs' ? needsYou
           : tile === 'all' ? (all ? <>{recent}<BoardHeader title={allOffline(feeds) ? 'Last seen' : 'All panes'} count={counts?.all} /></> : allPanes)
           : <BoardHeader title={tileTitle} count={counts?.[tile]} right={<Text variant="rowDetail" tone="muted">Newest first</Text>} />}
@@ -720,6 +720,7 @@ export function HomeScreen() {
       <MachineChips machines={chipMachines} showAll={home.showAll} />
       </BesideColumn>
       <ConnectionBar notice={notice} onRetry={retry} />
+      {duo ? null : autopilotBar}
       {all ? (
         <>
           <AllMachinesNotes feeds={feeds} machines={chipMachines} currentKey={profile.id} />
@@ -784,7 +785,7 @@ const styles = StyleSheet.create({
   roundButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   // The tiles bring their own 12 pt sides; everything below them sits in the same column.
   below: { paddingHorizontal: 12 },
-  autopilot: { marginTop: 12 },
+  autopilot: { paddingHorizontal: 12, paddingBottom: 10 },
   sortButton: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   cardGap: { marginTop: 12 },
   cardRow: { marginHorizontal: 12, overflow: 'hidden' },
